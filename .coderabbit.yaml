@@ -47,17 +47,19 @@ reviews:
       - "dependabot[bot]"
       - "renovate[bot]"
 
-  instructions: |
-    Review as a senior engineer. Prioritise correctness and security.
+  path_instructions:
+    - path: "**"
+      instructions: |
+        Review as a senior engineer. Prioritise correctness and security.
 
-    This repo's PRODUCT is its reusable GitHub Actions workflows: other repositories
-    call them by ref. A change here is a RELEASE to every consumer, not this repo's own
-    CI. Review it as a public interface change — call out anything that alters inputs,
-    outputs, secrets handling, or default behaviour for existing callers.
+        This repo's PRODUCT is its reusable GitHub Actions workflows: other repositories
+        call them by ref. A change here is a RELEASE to every consumer, not this repo's own
+        CI. Review it as a public interface change — call out anything that alters inputs,
+        outputs, secrets handling, or default behaviour for existing callers.
 
-    Pay particular attention to:
-    - overly broad `permissions:` (least privilege per job)
-    - untrusted input reaching `run:` blocks (script injection via ${{ }})
-    - third-party actions not pinned to a full commit SHA
-    - secrets exposure through logs, env, or `persist-credentials`
-    - concurrency settings that could cancel an in-flight deploy in a consuming repo
+        Pay particular attention to:
+        - overly broad `permissions:` (least privilege per job)
+        - untrusted input reaching `run:` blocks (script injection via ${{ }})
+        - third-party actions not pinned to a full commit SHA
+        - secrets exposure through logs, env, or `persist-credentials`
+        - concurrency settings that could cancel an in-flight deploy in a consuming repo
