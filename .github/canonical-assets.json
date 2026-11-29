@@ -2,7 +2,7 @@
   "schema": 1,
   "canonical": {
     "repository": "FixPortal/fixportal-agents-skills",
-    "commit": "1458639b2d61fe033706bc6b20a16d5f60e0fb1e",
+    "commit": "df27e583199af75e8e5b5976e427ede615e350d1",
     "syncedAt": "2026-11-29"
   },
   "assets": [
@@ -148,10 +148,10 @@
     },
     {
       "path": ".github/scripts/assert_gate_coverage.py",
-      "sha256": "6772de85474a2c521cab3364b7b18cff98114bbd1c302b1f23084d27460b43cb",
+      "sha256": "7820cbf066d16e5cda16cdc3c465b6b9afd8709e37ab2a2e77aec344dc79a1c8",
       "verbatim": true,
-      "commit": "292f082f3c3918d05d45856d2b33a330d441d951",
-      "syncedAt": "2026-11-25"
+      "commit": "df27e583199af75e8e5b5976e427ede615e350d1",
+      "syncedAt": "2026-11-29"
     },
     {
       "path": ".github/scripts/assert_workflow_hygiene.py",

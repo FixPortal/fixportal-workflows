@@ -1442,7 +1442,7 @@ def comment_hides_code(text, disciplines=(False, True)):
 # Characters a shell or str.splitlines() may treat as a line break or separator that a
 # `\n`-only reading does not: C0 controls other than tab, LF and CR (form feed and
 # vertical tab among them), DEL, NEL, and U+2028/U+2029 (C1-F4).
-_FOREIGN_LINE_BREAK = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\x85\u2028\u2029]")
+_FOREIGN_LINE_BREAK = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\x85\u2028\u2029]")
 
 
 def has_foreign_line_break(text):
