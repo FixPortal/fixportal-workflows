@@ -183,8 +183,13 @@ jobs:
       # stops reviewing HIGH PRs, and throttling already makes "no CodeRabbit verdict" routine.
       # Existence of .coderabbit.yaml (checked above) is not usability, the same lesson as the
       # policy file. Parsed, not grepped, with the runner's system python3 (see the hygiene
-      # step below for why there is no setup-python). A repo that leaves auto-review ON has no
-      # label dependency and passes.
+      # step below for why there is no setup-python).
+      #
+      # The label FILTERS apply with auto-review ON as well (docs.coderabbit.ai/pr-reviews/
+      # when-reviews-run: "A positive label means at least one must be present. A `!` label
+      # means none may be present."). So in both modes a `!review-high` exclusion fails, and so
+      # does a positive list that omits review-high, which would leave a HIGH PR unreviewed
+      # unless it happened to carry another listed label.
       - name: CodeRabbit label trigger must stay wired
         shell: bash
         run: |
@@ -202,15 +207,13 @@ jobs:
               sys.exit(1)
           reviews = document.get("reviews") if isinstance(document, dict) else None
           auto = reviews.get("auto_review") if isinstance(reviews, dict) else None
-          if not isinstance(auto, dict) or auto.get("enabled") is not False:
-              print("CodeRabbit auto-review is on (or unset); no label trigger to verify.")
-              sys.exit(0)
-          labels = auto.get("labels")
-          if not isinstance(labels, list) or "review-high" not in labels:
+          auto = auto if isinstance(auto, dict) else {}
+          label_triggered = auto.get("enabled") is False
+          labels = auto.get("labels", [])
+          if not isinstance(labels, list):
               print(
-                  f"::error file={path}::reviews.auto_review.enabled is false but its labels list does not contain "
-                  "'review-high', so review-tier.yml's label triggers nothing and CodeRabbit never reviews a HIGH PR. "
-                  "Restore the label, or turn auto-review on."
+                  f"::error file={path}::reviews.auto_review.labels is not a list, so whether CodeRabbit reviews a "
+                  "review-high PR cannot be verified. Repair the label filters: list review-high as a positive label."
               )
               sys.exit(1)
           # A `!` entry is an exclusion: a PR carrying that label is never reviewed. CodeRabbit matches
@@ -219,10 +222,24 @@ jobs:
           if "!review-high" in labels:
               print(
                   f"::error file={path}::reviews.auto_review.labels contains '!review-high', an exclusion that "
-                  "stops CodeRabbit reviewing any PR labelled review-high. Remove the exclusion, or turn auto-review on."
+                  "stops CodeRabbit reviewing any PR labelled review-high, with auto-review on or off. "
+                  "Repair the label filters: remove the exclusion."
               )
               sys.exit(1)
-          print("CodeRabbit is label-triggered and review-high is in its labels.")
+          positive = [label for label in labels if not (isinstance(label, str) and label.startswith("!"))]
+          if (label_triggered or positive) and "review-high" not in positive:
+              reason = (
+                  "auto-review is off, so the labels list is the only review trigger"
+                  if label_triggered
+                  else "a positive labels list is a filter even with auto-review on"
+              )
+              print(
+                  f"::error file={path}::reviews.auto_review.labels does not contain 'review-high' and {reason}: "
+                  "review-tier.yml's label then starts no review and CodeRabbit never reviews a HIGH PR. "
+                  "Repair the label filters: add review-high as a positive label."
+              )
+              sys.exit(1)
+          print("CodeRabbit's label filters admit every PR labelled review-high.")
           PY
 
       # PARSED, NOT GREPPED — replaced the two grep steps that used to live here
