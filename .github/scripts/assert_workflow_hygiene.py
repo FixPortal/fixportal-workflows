@@ -31,8 +31,17 @@ action.yml/action.yaml to check the refs inside a composite action and the regis
 image a docker action pulls. It does not resolve a reusable workflow in another
 repository, and pinning is checked by SHAPE
 -- see TRUSTED_THIRD_PARTY_ACTIONS below for the stricter mode.
+
+REPOSITORY EXTENSION. This file is copied verbatim; a repository that needs checks of its
+own puts them in .github/scripts/workflow_hygiene_extension.py, never in this file. The
+module may define `repository_violations()` returning (file, message) pairs and
+`workflow_violations(path, document)` returning messages for one parsed workflow. It runs
+after every check here has been decided, so it can only add failures; one that cannot be
+loaded or raises (SystemExit included) is exit 2. Keep it HIGH-tiered: the review-policy
+guard refuses it otherwise.
 """
 
+import importlib.util
 import json
 import os
 import re
@@ -55,6 +64,7 @@ except ImportError:
     sys.exit(2)
 
 WORKFLOWS = Path(".github/workflows")
+EXTENSION = Path(".github/scripts/workflow_hygiene_extension.py")
 SHA_LEN = 40
 DIGEST_LEN = 64
 
@@ -894,6 +904,45 @@ def check_local_action(job, ref, origin, unpinned, visited):
     return failed, unpinned
 
 
+def run_extension(documents):
+    """Run the repository's own extension checks, if it has any (see the module docstring).
+
+    Returns (failed, could_not_run). Called only after every canonical check is decided.
+    """
+    if not EXTENSION.is_file():
+        return False, False
+    failed = False
+    try:
+        spec = importlib.util.spec_from_file_location("workflow_hygiene_extension", EXTENSION)
+        module = importlib.util.module_from_spec(spec)
+        # Registered first, as the importlib recipe does, so module-level code that reads
+        # sys.modules[__name__] (dataclasses, typing) works.
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        repository_hook = getattr(module, "repository_violations", None)
+        workflow_hook = getattr(module, "workflow_violations", None)
+        if not callable(repository_hook) and not callable(workflow_hook):
+            print(
+                f"::error file={EXTENSION}::The hygiene extension defines neither "
+                "repository_violations() nor workflow_violations(path, document), so it checks nothing."
+            )
+            return True, True
+        if callable(repository_hook):
+            for file, message in repository_hook():
+                print(f"::error file={file}::{message}")
+                failed = True
+        if callable(workflow_hook):
+            for path, document in documents:
+                for message in workflow_hook(path, document):
+                    print(f"::error file={path.as_posix()}::{message}")
+                    failed = True
+    except BaseException as error:  # noqa: BLE001 - SystemExit included: an extension must not end the run
+        print(f"::error file={EXTENSION}::The hygiene extension could not run: {error!r}")
+        return True, True
+    print(f"Hygiene extension {EXTENSION.as_posix()} ran ({'violations reported' if failed else 'clean'}).")
+    return failed, False
+
+
 def main():
     if not WORKFLOWS.is_dir():
         print(f"::error::{WORKFLOWS} does not exist; the guard cannot assert anything.")
@@ -905,6 +954,7 @@ def main():
     # Shared across every workflow: a composite reached from two of them is checked
     # once, and a reference cycle terminates.
     local_visited = set()
+    documents = []
 
     paths = sorted(
         path
@@ -925,6 +975,7 @@ def main():
             continue
 
         scanned += 1
+        documents.append((path, document))
 
         try:
             events = triggers(document)
@@ -1033,7 +1084,10 @@ def main():
             )
             failed = failed or bad
 
-    if failed:
+    extension_failed, extension_broken = run_extension(documents)
+    if extension_broken:
+        return 2
+    if failed or extension_failed:
         return 1
 
     if not scanned:
