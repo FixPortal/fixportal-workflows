@@ -14,3 +14,7 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+    ignore:
+      # trufflehog is pinned only inside the canonical secret-sweep.yml, which is
+      # re-synced verbatim from the canonical source repository; bumps land there, not here.
+      - dependency-name: "trufflesecurity/trufflehog"
