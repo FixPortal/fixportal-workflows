@@ -2,8 +2,8 @@
   "schema": 1,
   "canonical": {
     "repository": "FixPortal/fixportal-agents-skills",
-    "commit": "df27e583199af75e8e5b5976e427ede615e350d1",
-    "syncedAt": "2026-11-29"
+    "commit": "debc0d756e19191a77a20bf5c547fc3e3b744377",
+    "syncedAt": "2026-11-30"
   },
   "assets": [
     {
@@ -155,10 +155,10 @@
     },
     {
       "path": ".github/scripts/assert_workflow_hygiene.py",
-      "sha256": "ccfe0642f15ac123ee1a9ca77fff01d2cbf69f1ca38c8193708c079e73699ed4",
+      "sha256": "97fb4f9dbc1767e9781ec573ff25649c5122aa044f58ab23f74e4faba7e03236",
       "verbatim": true,
-      "commit": "a5599589ee609c516fa8832f1b9e89e984309388",
-      "syncedAt": "2026-11-22"
+      "commit": "debc0d756e19191a77a20bf5c547fc3e3b744377",
+      "syncedAt": "2026-11-30"
     },
     {
       "path": ".github/workflows/ai-smells.yml",
@@ -169,10 +169,10 @@
     },
     {
       "path": ".github/workflows/review-policy-guard.yml",
-      "sha256": "6624dd0683814a5c6628ecd729b9ef7f2708b23e93e72500f889ed1f58f27c7c",
+      "sha256": "8c7d14ca1bcd5fe35a81991f82e56611ea86b40aa2022b8983e2053d8e4088e1",
       "verbatim": false,
-      "commit": "1458639b2d61fe033706bc6b20a16d5f60e0fb1e",
-      "syncedAt": "2026-11-29"
+      "commit": "debc0d756e19191a77a20bf5c547fc3e3b744377",
+      "syncedAt": "2026-11-30"
     },
     {
       "path": ".github/workflows/review-tier.yml",
