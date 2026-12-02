@@ -192,9 +192,10 @@ jobs:
       # means none may be present."). So in both modes ANY `!` exclusion fails, since a HIGH PR
       # that also carries the excluded label is never reviewed and this step cannot see PR
       # labels, and so does a positive list that omits review-high, which would leave a HIGH PR
-      # unreviewed unless it happened to carry another listed label. A bare `labels:` (null) is
-      # no filter, as CodeRabbit reads it; a present `reviews` or `auto_review` that is not a
-      # mapping cannot be verified and fails.
+      # unreviewed unless it happened to carry another listed label. A present `reviews`,
+      # `auto_review` or `labels` of the wrong type, null included (a bare `labels:`), cannot be
+      # verified and fails: CodeRabbit's schema (coderabbit.ai/integrations/schema.v2.json) types
+      # `labels` as an array with no null branch. Only an omitted key means no filter.
       - name: CodeRabbit label trigger must stay wired
         shell: bash
         run: |
@@ -211,7 +212,7 @@ jobs:
               print(f"::error file={path}::cannot be read as YAML, so the review trigger cannot be verified: {error}")
               sys.exit(1)
           # A key that is PRESENT must hold a mapping, null included; only an omitted key means
-          # defaults. Null is normalised for `labels` alone, below.
+          # defaults. `labels` below is held to the same rule.
           reviews = document.get("reviews") if isinstance(document, dict) else None
           auto = reviews.get("auto_review") if isinstance(reviews, dict) else None
           for key, holder, leaf, value in (("reviews", document, "reviews", reviews),
@@ -224,12 +225,12 @@ jobs:
                   sys.exit(1)
           auto = auto or {}
           label_triggered = auto.get("enabled") is False
-          labels = auto.get("labels")
-          if labels is None:
-              labels = []
+          # CodeRabbit's published schema types `labels` as an array with no null branch, so a
+          # PRESENT but null `labels:` is invalid config; only an omitted key means no filter.
+          labels = auto.get("labels", [])
           if not isinstance(labels, list):
               print(
-                  f"::error file={path}::reviews.auto_review.labels is not a list, so whether CodeRabbit reviews a "
+                  f"::error file={path}::reviews.auto_review.labels is not a list (a bare `labels:` is null), so whether CodeRabbit reviews a "
                   "review-high PR cannot be verified. Repair the label filters: list review-high as a positive label."
               )
               sys.exit(1)

@@ -25,6 +25,13 @@ selects a separate interpreter; it does not inherit the runner's PyYAML.
 
 Exit codes: 0 clean, 1 a hard violation, 2 the checker could not run.
 
+PRECEDENCE when both hold. 1 is a decided verdict and 2 is "no verdict", so a canonical
+violation (decided before the extension loads) exits 1 even when the extension is also
+broken; the extension's own "could not run" error is still printed. A broken extension alone
+exits 2, and it also exits 2 if it reports violations and then breaks, since the run is then
+incomplete. Both are failures; the code only says whether to read the diff (1) or the runner
+and extension (2).
+
 SCOPE, stated so a pass is not mistaken for more than it is: this scans
 .github/workflows/*.yml|*.yaml, and follows a local `./` ref into its
 action.yml/action.yaml to check the refs inside a composite action and the registry
@@ -37,7 +44,7 @@ own puts them in .github/scripts/workflow_hygiene_extension.py, never in this fi
 module may define `repository_violations()` returning (file, message) pairs and
 `workflow_violations(path, document)` returning messages for one parsed workflow. It runs
 after every check here has been decided, so it can only add failures; one that cannot be
-loaded or raises (SystemExit included) is exit 2. Keep it HIGH-tiered: the review-policy
+loaded or raises (SystemExit included, KeyboardInterrupt not) is exit 2. Keep it HIGH-tiered: the review-policy
 guard refuses it otherwise.
 """
 
@@ -936,7 +943,7 @@ def run_extension(documents):
                 for message in workflow_hook(path, document):
                     print(f"::error file={path.as_posix()}::{message}")
                     failed = True
-    except BaseException as error:  # noqa: BLE001 - SystemExit included: an extension must not end the run
+    except (Exception, SystemExit) as error:  # SystemExit named: an extension must not end the run; Ctrl-C still can
         print(f"::error file={EXTENSION}::The hygiene extension could not run: {error!r}")
         return True, True
     print(f"Hygiene extension {EXTENSION.as_posix()} ran ({'violations reported' if failed else 'clean'}).")
@@ -1085,9 +1092,12 @@ def main():
             failed = failed or bad
 
     extension_failed, extension_broken = run_extension(documents)
+    # Precedence is in the module docstring: a decided canonical failure outranks a broken extension.
+    if failed:
+        return 1
     if extension_broken:
         return 2
-    if failed or extension_failed:
+    if extension_failed:
         return 1
 
     if not scanned:
