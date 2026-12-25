@@ -176,6 +176,16 @@ jobs:
             fi
           done
 
+          # npm reads the .npmrc beside the package.json it runs in, so web/.npmrc repoints a feed
+          # exactly as a root one does. Every tracked .npmrc needs its own exact HIGH entry. The
+          # `exit 1` leaves only the pipeline's subshell; `set -e` with pipefail fails the step.
+          git ls-files -z -- ':(glob)**/.npmrc' | while IFS= read -r -d '' required; do
+            if ! jq -e --arg r "$required" '.high | index($r)' "$policy" >/dev/null; then
+              echo "::error file=$policy::'$required' exists but is missing from the high list. An edit to it would get the lighter review."
+              exit 1
+            fi
+          done
+
           echo "Review policy is tracked, unignored, parseable, and tiers its own control plane HIGH."
           jq -c '{version, high: (.high | length), low: (.low | length)}' "$policy"
 
@@ -211,9 +221,16 @@ jobs:
           except (OSError, UnicodeDecodeError, yaml.YAMLError) as error:
               print(f"::error file={path}::cannot be read as YAML, so the review trigger cannot be verified: {error}")
               sys.exit(1)
+          # An empty file, a list or a scalar holds no keys, so every check below would skip it.
+          if not isinstance(document, dict):
+              print(
+                  f"::error file={path}::the file is not a mapping (an empty file is null), so whether CodeRabbit "
+                  "reviews a review-high PR cannot be verified. Restore it from history."
+              )
+              sys.exit(1)
           # A key that is PRESENT must hold a mapping, null included; only an omitted key means
           # defaults. `labels` below is held to the same rule.
-          reviews = document.get("reviews") if isinstance(document, dict) else None
+          reviews = document.get("reviews")
           auto = reviews.get("auto_review") if isinstance(reviews, dict) else None
           for key, holder, leaf, value in (("reviews", document, "reviews", reviews),
                                            ("reviews.auto_review", reviews, "auto_review", auto)):
