@@ -37,11 +37,18 @@ name: Review tier
 # `synchronize`. Without it, a PR retargeted onto a protected branch kept whatever tier
 # it was given against its old base until someone happened to push again. `edited` also
 # fires on title and body edits, which costs one cheap API-only run; the concurrency
-# group below collapses the duplicates. Applying the label emits `labeled`, which is not
-# in this list, so the workflow cannot retrigger itself.
+# group below collapses the duplicates.
+#
+# `unlabeled` restores the label when somebody takes review-high off a HIGH pull request,
+# and `ready_for_review` reclassifies when a draft becomes reviewable.
+#
+# The workflow cannot retrigger itself. Applying the label emits `labeled`, which is not in
+# this list. Removing it emits `unlabeled`, which is, but GitHub starts no workflow run for
+# an event caused by GITHUB_TOKEN, the only token this job uses. If it ever did, the second
+# run would find no label to remove and stop.
 on:
   pull_request_target:
-    types: [opened, reopened, synchronize, edited]
+    types: [opened, reopened, synchronize, edited, unlabeled, ready_for_review]
     branches: [main]
 
 permissions:

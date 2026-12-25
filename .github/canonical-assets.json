@@ -2,8 +2,8 @@
   "schema": 1,
   "canonical": {
     "repository": "FixPortal/fixportal-agents-skills",
-    "commit": "2d5ff05e09795338ef358d3f8e3e0cce13834afe",
-    "syncedAt": "2026-12-02"
+    "commit": "7ce1ac9b71d7355989d63a7f8a17572f08c9f20a",
+    "syncedAt": "2026-12-25"
   },
   "assets": [
     {
@@ -169,17 +169,17 @@
     },
     {
       "path": ".github/workflows/review-policy-guard.yml",
-      "sha256": "c48f68641fa756ae61346423b595bb264163688e7e9701413d124a5b378243e4",
+      "sha256": "0dbfb2b194fb5d3264e114834b5d4139580cb85a8eef063370b512b00a4a73ba",
       "verbatim": false,
-      "commit": "2d5ff05e09795338ef358d3f8e3e0cce13834afe",
-      "syncedAt": "2026-12-02"
+      "commit": "7ce1ac9b71d7355989d63a7f8a17572f08c9f20a",
+      "syncedAt": "2026-12-25"
     },
     {
       "path": ".github/workflows/review-tier.yml",
-      "sha256": "d77268ac2a14b8f53edb064954586828a465392b7ad32d0e61e3bd2dd9078df2",
+      "sha256": "c8a66eb69daed9bc38f84238e07690f36d2a133165ec9664b0e67061070cd064",
       "verbatim": false,
-      "commit": "a5599589ee609c516fa8832f1b9e89e984309388",
-      "syncedAt": "2026-11-22"
+      "commit": "7ce1ac9b71d7355989d63a7f8a17572f08c9f20a",
+      "syncedAt": "2026-12-25"
     }
   ]
 }
