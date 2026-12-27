@@ -109,10 +109,20 @@ jobs:
           # The commits endpoint stops at 250 even under --paginate, so the list counts as
           # complete only when it matches the PR's own commit count. A shorter list is
           # classified as mixed, not unreadable: a re-run would return the same 250.
+          #
+          # The author alone does not make a commit the bot's: anyone can set it, and amending
+          # or rebasing a bot commit by hand keeps it (observed 2026-12-26 on such a commit:
+          # author.login dependabot[bot], committer.login the maintainer, verified false). A
+          # commit counts only when GitHub verified its signature AND its committer is the bot
+          # or web-flow, GitHub's own committer. Dependabot and hosted Renovate commits are
+          # recorded exactly so: committer web-flow, verified true. A bot that pushes unsigned
+          # commits (a self-hosted Renovate without signing, say) does not pass, so its pull
+          # requests are classified. The jq program prints one line per commit either way, so
+          # the count check below still holds.
           bot_author_mixed=false
           commits_unreadable=false
           if [ "$PR_AUTHOR" = "dependabot[bot]" ] || [ "$PR_AUTHOR" = "renovate[bot]" ]; then
-            if ! commit_authors=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/commits" --paginate --jq '.[] | (.author.login // "<unknown>")') \
+            if ! commit_authors=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/commits" --paginate --jq '.[] | if .commit.verification.verified == true and (.committer.login == .author.login or .committer.login == "web-flow") then (.author.login // "<unknown>") else "<unverified>" end') \
                || [ -z "$commit_authors" ] \
                || ! total_commits=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.commits'); then
               commits_unreadable=true
@@ -124,7 +134,7 @@ jobs:
               gh pr edit "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --remove-label review-high >/dev/null 2>&1 || true
               exit 0
             else
-              echo "::notice::This $PR_AUTHOR pull request carries a commit that is not the bot's; classifying it."
+              echo "::notice::This $PR_AUTHOR pull request carries a commit that is not verifiably the bot's (a maintainer commit, or a bot commit amended or rebased by hand); classifying it."
             fi
             bot_author_mixed=true
           fi
@@ -160,7 +170,10 @@ jobs:
           # claimed the check failed closed. Measured on a policy with no `high` key:
           # patterns read 0, high false, script still running. An empty `high: []` remains
           # legitimate and still succeeds; what fails now is jq failing.
-          if ! patterns=$(jq -r '.high[]' <<< "$policy" 2>/dev/null); then
+          #
+          # The filter asks for an ARRAY by name. `.high[]` alone exits 0 on an object and
+          # returns its values, so `"high": {"x": "src/**"}` was read as a pattern list.
+          if ! patterns=$(jq -r 'if (.high | type) == "array" then .high[] else error("high is not an array") end' <<< "$policy" 2>/dev/null); then
             echo "::error::.claude/review-policy.json at base $BASE_REF has no usable .high array — refusing to tier. Failing closed."
             tier_high_on_failure
             exit 1
@@ -305,7 +318,7 @@ jobs:
               exit 1
             fi
             if $bot_author_mixed; then
-              echo "::error::This $PR_AUTHOR pull request carries a commit that is not the bot's and changes a HIGH path. CodeRabbit refuses bot-authored pull requests, so it cannot get the review HIGH requires. Move the change to a pull request a maintainer opens."
+              echo "::error::This $PR_AUTHOR pull request carries a commit that is not verifiably the bot's (a maintainer commit, or a bot commit amended or rebased by hand) and changes a HIGH path. CodeRabbit refuses bot-authored pull requests, so it cannot get the review HIGH requires. Move the change to a pull request a maintainer opens, or have the bot recreate its branch if nothing but its own bump was meant."
               exit 1
             fi
             echo "HIGH tier: at least one changed path matches the policy's high list."

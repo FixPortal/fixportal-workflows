@@ -126,7 +126,7 @@ references one. Refuted if a test call shows it.
   (`ai-smells.yml:9-10`, `:23-25`).
 - Jobs: `ai-smells`, skipped for fork PRs and for `dependabot[bot]` and
   `renovate[bot]` authors (`:20`). Steps: checkout of the PR head, install
-  `semgrep==1.163.0`, run `.github/ai-smells/pr-detect.ps1`, run
+  `semgrep==1.190.0`, run `.github/ai-smells/pr-detect.ps1`, run
   `.github/ai-smells/post-smell-threads.ps1` (`:27-53`). The header says it is
   never a required check (`:3-5`).
 
