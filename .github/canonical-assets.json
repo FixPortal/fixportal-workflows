@@ -2,16 +2,16 @@
   "schema": 1,
   "canonical": {
     "repository": "FixPortal/fixportal-agents-skills",
-    "commit": "7ce1ac9b71d7355989d63a7f8a17572f08c9f20a",
-    "syncedAt": "2026-12-25"
+    "commit": "f49d2c0a62fe0b122e7f8da6469710e67e2fd831",
+    "syncedAt": "2026-12-27"
   },
   "assets": [
     {
       "path": ".github/ai-smells/detect.ps1",
-      "sha256": "7b3959f81e7f4a3b5b59675f8d2b3fe37aa297f3bb6116b7fc752d47a02f946a",
+      "sha256": "d78f75214a09e605f6b79bf9bb3da79c31f6f319ca72bc996d4920baaf0b7f15",
       "verbatim": true,
-      "commit": "f36f76b808cff85f30d4fe90804b3cbf7848f9e5",
-      "syncedAt": "2026-11-23"
+      "commit": "f49d2c0a62fe0b122e7f8da6469710e67e2fd831",
+      "syncedAt": "2026-12-27"
     },
     {
       "path": ".github/ai-smells/detectors/rules/S10.yml",
@@ -162,24 +162,24 @@
     },
     {
       "path": ".github/workflows/ai-smells.yml",
-      "sha256": "e43fc7125672d5f0925b5db81c908fb1532e817b38c702304823b102faab90ff",
+      "sha256": "7c35e8f8db24a35daf8ed78e7d4b7cb3157eabb645fbabdeb2e96acdc43d60b0",
       "verbatim": false,
-      "commit": "faaaa4f0ad3c7d3c3dee25eee991e437d66dae2a",
-      "syncedAt": "2026-11-29"
+      "commit": "f49d2c0a62fe0b122e7f8da6469710e67e2fd831",
+      "syncedAt": "2026-12-27"
     },
     {
       "path": ".github/workflows/review-policy-guard.yml",
-      "sha256": "0dbfb2b194fb5d3264e114834b5d4139580cb85a8eef063370b512b00a4a73ba",
+      "sha256": "b48878873a4d54fff4fd64bae1e8b42adcf23268f242e38b9ff8c351b8475f51",
       "verbatim": false,
-      "commit": "7ce1ac9b71d7355989d63a7f8a17572f08c9f20a",
-      "syncedAt": "2026-12-25"
+      "commit": "f49d2c0a62fe0b122e7f8da6469710e67e2fd831",
+      "syncedAt": "2026-12-27"
     },
     {
       "path": ".github/workflows/review-tier.yml",
-      "sha256": "c8a66eb69daed9bc38f84238e07690f36d2a133165ec9664b0e67061070cd064",
+      "sha256": "a1c7a198fd70a1547f166c322766dd5e19d8529080566fb12ee8796052a6c5f5",
       "verbatim": false,
-      "commit": "7ce1ac9b71d7355989d63a7f8a17572f08c9f20a",
-      "syncedAt": "2026-12-25"
+      "commit": "f49d2c0a62fe0b122e7f8da6469710e67e2fd831",
+      "syncedAt": "2026-12-27"
     }
   ]
 }

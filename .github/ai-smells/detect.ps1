@@ -322,6 +322,9 @@ function Invoke-SmellDetectors {
         # because analysis failed are all coverage gaps, never a clean 'assessed'.
         $semgrepFailure = [System.Collections.Generic.List[string]]::new()
         $skippedRel = [System.Collections.Generic.List[string]]::new()
+        # Files that a language parser could not read, in part or in whole. A gap for the rules
+        # that parse that language, and not for a regex rule, which matches text and still ran.
+        $parseRel = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
         $fileFailure = @{}
         $catchSeen = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
         foreach ($b in @(Split-ByLength $targets $budget)) {
@@ -336,18 +339,23 @@ function Invoke-SmellDetectors {
                 $message = "semgrep error: $((([string]$err.message).Trim() -split "`n")[0])"
                 $paths = @(@($err.path) + @($err.spans | ForEach-Object { $_.file }) | Where-Object { $_ } | Select-Object -Unique)
                 if (-not $paths.Count) { $semgrepFailure.Add($message); continue }
+                # The two parse errors Semgrep reports for a file; `type` is a string or [name, spans].
+                $parseError = [string]@($err.type)[0] -in 'PartialParsing', 'Syntax error'
                 foreach ($path in $paths) {
                     $relPath = if ([IO.Path]::IsPathRooted($path)) { [IO.Path]::GetRelativePath($TreePath, $path) } else { $path }
                     $relPath = $relPath.Replace('\', '/')
                     $fileFailure[$relPath] = $message
-                    $skippedRel.Add($relPath)
+                    if ($parseError) { $null = $parseRel.Add($relPath) } else { $skippedRel.Add($relPath) }
                 }
             }
             foreach ($sk in @($parsed.paths.skipped | Where-Object { $_ })) {
                 if ($sk -and [string]$sk.reason -match 'error|fail|size|time|big|insufficient_permissions') {
                     $path = [string]$sk.path
                     $relPath = if ([IO.Path]::IsPathRooted($path)) { [IO.Path]::GetRelativePath($TreePath, $path) } else { $path }
-                    $skippedRel.Add($relPath.Replace('\', '/'))
+                    $relPath = $relPath.Replace('\', '/')
+                    # Semgrep lists a file with a parse error here too, and names no rule. Its error entry is the record.
+                    if ([string]$sk.reason -eq 'analysis_failed_parser_or_internal_error' -and $parseRel.Contains($relPath)) { continue }
+                    $skippedRel.Add($relPath)
                 }
             }
             foreach ($r in @($parsed.results | Where-Object { $_ })) {
@@ -385,10 +393,14 @@ function Invoke-SmellDetectors {
                 if ($files.Count) { $coverage.Add([pscustomobject]@{ smell = $s.id; status = 'not assessed'; reason = $failureText }) }
                 continue
             }
+            # A regex smell whose every rule file is `languages: [generic]` never asks for a parser.
+            # A rule file that cannot be read counts as one that does.
+            $textOnly = $s.detector.kind -eq 'regex' -and -not @(Get-SemgrepRuleFiles -SkillRoot $SkillRoot -RulePath $s.detector.rule | Where-Object { (Get-Content -LiteralPath $_ -Raw -ErrorAction SilentlyContinue) -notmatch '(?m)^\s*languages:\s*\[\s*generic\s*\]\s*$' }).Count
+            $gapRel = if ($textOnly) { @($skippedRel) } else { @($skippedRel) + @($parseRel) }
             # No files scanned means nothing assessed: add no entry, as for a language that is not present.
             if ($langs -contains 'any') {
                 if ($files.Count) {
-                    if ($skippedRel.Count) { $coverage.Add([pscustomobject]@{ smell = $s.id; status = 'not assessed'; reason = "semgrep skipped $($skippedRel.Count) path(s): $(($skippedRel | Select-Object -First 3) -join ', ')" }) }
+                    if ($gapRel.Count) { $coverage.Add([pscustomobject]@{ smell = $s.id; status = 'not assessed'; reason = "semgrep skipped $($gapRel.Count) path(s): $(($gapRel | Select-Object -First 3) -join ', ')" }) }
                     else { $coverage.Add([pscustomobject]@{ smell = $s.id; status = 'assessed'; reason = '' }) }
                 }
                 continue
@@ -396,7 +408,7 @@ function Invoke-SmellDetectors {
             foreach ($l in $present) {
                 if ($s.id -eq 'S13' -and $l -eq 'powershell') { continue } # Assessed by the PowerShell parser below.
                 if ($langs -contains $l) {
-                    $gap = @($skippedRel | Where-Object { $script:LanguageByExtension[[IO.Path]::GetExtension($_).ToLowerInvariant()] -eq $l })
+                    $gap = @($gapRel | Where-Object { $script:LanguageByExtension[[IO.Path]::GetExtension($_).ToLowerInvariant()] -eq $l })
                     if ($gap.Count) {
                         $notes = @($gap | ForEach-Object { $fileFailure[$_] } | Where-Object { $_ } | Select-Object -Unique) -join '; '
                         $coverage.Add([pscustomobject]@{ smell = $s.id; status = 'not assessed'; reason = "semgrep skipped $($gap.Count) $l path(s): $(($gap | Select-Object -First 3) -join ', ') $notes" })

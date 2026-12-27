@@ -205,7 +205,9 @@ jobs:
       # unreviewed unless it happened to carry another listed label. A present `reviews`,
       # `auto_review` or `labels` of the wrong type, null included (a bare `labels:`), cannot be
       # verified and fails: CodeRabbit's schema (coderabbit.ai/integrations/schema.v2.json) types
-      # `labels` as an array with no null branch. Only an omitted key means no filter.
+      # `labels` as an array with no null branch. Only an omitted key means no filter. The same
+      # holds for a present `enabled` that is not a boolean, and for a label entry that is not a
+      # non-empty string.
       - name: CodeRabbit label trigger must stay wired
         shell: bash
         run: |
@@ -241,6 +243,14 @@ jobs:
                   )
                   sys.exit(1)
           auto = auto or {}
+          # `is False` alone read a PRESENT null, 0 or "false" as auto-review ON, so a file with no
+          # positive label passed. Only an omitted key means the default.
+          if "enabled" in auto and not isinstance(auto["enabled"], bool):
+              print(
+                  f"::error file={path}::reviews.auto_review.enabled is not a boolean (got {auto['enabled']!r}), so whether "
+                  "CodeRabbit is label-triggered cannot be verified. Write true or false, unquoted."
+              )
+              sys.exit(1)
           label_triggered = auto.get("enabled") is False
           # CodeRabbit's published schema types `labels` as an array with no null branch, so a
           # PRESENT but null `labels:` is invalid config; only an omitted key means no filter.
@@ -249,6 +259,16 @@ jobs:
               print(
                   f"::error file={path}::reviews.auto_review.labels is not a list (a bare `labels:` is null), so whether CodeRabbit reviews a "
                   "review-high PR cannot be verified. Repair the label filters: list review-high as a positive label."
+              )
+              sys.exit(1)
+          # An entry that is not a non-empty string (null, a number, a mapping) names no PR label,
+          # so the filters as written cannot be verified, even with review-high listed beside it.
+          invalid = [label for label in labels if not isinstance(label, str) or not label.strip()]
+          if invalid:
+              print(
+                  f"::error file={path}::reviews.auto_review.labels contains {', '.join(repr(label) for label in invalid)}: "
+                  "every label must be a non-empty string, so whether CodeRabbit reviews a review-high PR cannot be "
+                  "verified. Repair the label filters: remove the entry, or quote it if it is a label name."
               )
               sys.exit(1)
           # A `!` entry is an exclusion: a PR carrying that label is never reviewed, whatever else it
