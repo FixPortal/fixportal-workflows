@@ -18,3 +18,19 @@ updates:
       # trufflehog is pinned only inside the canonical secret-sweep.yml, which is
       # re-synced verbatim from the canonical source repository; bumps land there, not here.
       - dependency-name: "trufflesecurity/trufflehog"
+
+  # Verbatim canonical asset: bumps happen upstream and arrive by re-sync.
+  - package-ecosystem: pip
+    directory: /.github/ai-smells
+    schedule:
+      interval: monthly
+    ignore:
+      - dependency-name: "*"
+
+  # Verbatim canonical asset: bumps happen upstream and arrive by re-sync.
+  - package-ecosystem: npm
+    directory: /.github/ai-smells/jscpd
+    schedule:
+      interval: monthly
+    ignore:
+      - dependency-name: "*"

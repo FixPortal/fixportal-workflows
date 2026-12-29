@@ -42,7 +42,11 @@ name: Review policy guard
 on:
   push:
     branches: [main]
+  # `edited` because retargeting a pull request is not a head change: without it the required
+  # check never reports after a retarget. No job-level `if:` filter: a skipped check counts as
+  # a pass.
   pull_request:
+    types: [opened, reopened, synchronize, edited]
     branches: [main]
 
 permissions:
@@ -92,8 +96,9 @@ jobs:
             echo "::error file=$policy::Review policy is EMPTY, so every PR in this repo tiers NORMAL. Restore it from history."
             exit 1
           fi
-          if ! jq -e . "$policy" >/dev/null 2>&1; then
-            echo "::error file=$policy::Review policy is not valid JSON, so the tiering hook cannot read it and every PR falls back to NORMAL."
+          # -s: plain `jq -e` takes its status from the LAST document, so a second one passed.
+          if ! jq -es 'length == 1 and (.[0] | type) == "object"' "$policy" >/dev/null 2>&1; then
+            echo "::error file=$policy::Review policy is not a single JSON object, so the tiering hook cannot read it and every PR falls back to NORMAL."
             exit 1
           fi
           if ! jq -e 'has("high") and (.high | type == "array")' "$policy" >/dev/null; then
@@ -169,7 +174,8 @@ jobs:
           # SIGPIPE in a large repo and report "not tracked".
           for required in .claude/ci-budget-approval.json .github/canonical-assets.json \
             .github/scripts/assert_canonical_assets.py .github/scripts/workflow_hygiene_extension.py \
-            nuget.config NuGet.config global.json .config/dotnet-tools.json .npmrc Directory.Build.props; do
+            nuget.config NuGet.config global.json .config/dotnet-tools.json .npmrc Directory.Build.props \
+            .gitleaks.toml .gitleaksignore .gitleaksignore-tree; do
             if git ls-files | grep -xF -- "$required" >/dev/null && ! jq -e --arg r "$required" '.high | index($r)' "$policy" >/dev/null; then
               echo "::error file=$policy::'$required' exists but is missing from the high list. An edit to it would get the lighter review."
               exit 1
@@ -284,16 +290,17 @@ jobs:
               )
               sys.exit(1)
           positive = [label for label in labels if not (isinstance(label, str) and label.startswith("!"))]
-          if (label_triggered or positive) and "review-high" not in positive:
+          missing = [name for name in ("review-high", "review-high-manual") if name not in positive]
+          if (label_triggered or positive) and missing:
               reason = (
                   "auto-review is off, so the labels list is the only review trigger"
                   if label_triggered
                   else "a positive labels list is a filter even with auto-review on"
               )
               print(
-                  f"::error file={path}::reviews.auto_review.labels does not contain 'review-high' and {reason}: "
-                  "review-tier.yml's label then starts no review and CodeRabbit never reviews a HIGH PR. "
-                  "Repair the label filters: add review-high as a positive label."
+                  f"::error file={path}::reviews.auto_review.labels does not contain {', '.join(missing)} and {reason}: "
+                  "review-tier.yml's label or the manual override then starts no review. "
+                  "Repair the label filters: add both as positive labels."
               )
               sys.exit(1)
           print("CodeRabbit's label filters admit every PR labelled review-high.")

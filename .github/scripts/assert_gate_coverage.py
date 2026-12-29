@@ -3854,13 +3854,17 @@ def assert_gate_scripts(workflow_path, lines, jobs, needs, gate_job):
         # BOM'd policy file would disable the HIGH-tier assertion silently rather than
         # noisily. This is the same one-word defect in the same file and the same
         # fail-open direction as the workflow reads.
-        policy = json.loads(policy_path.read_text(encoding="utf-8-sig"))
-    except (OSError, ValueError):
-        # An unreadable or malformed policy is review-policy-guard.yml's failure to
-        # report, and it already does. Duplicating it here would print the same breach
-        # twice and, worse, make THIS check the one that fails on a repository whose
-        # actual problem is elsewhere.
+        text = policy_path.read_text(encoding="utf-8-sig")
+        # An absent or blank policy is review-policy-guard.yml's to report.
+        if not text.strip():
+            return
+        policy = json.loads(text)
+    except OSError:
         return
+    except ValueError as error:
+        # Returning here switched this assertion off for a file that exists, silently.
+        sys.exit(f"{workflow_path}: {policy_path.name} is not one JSON document, so gate script "
+                 f"tiering cannot be checked: {error}")
     if not isinstance(policy, dict):
         return
     high = policy.get("high")

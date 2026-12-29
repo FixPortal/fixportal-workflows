@@ -7,13 +7,17 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+  # `edited`: retargeting is not a head change, and the required checks must still report.
   pull_request:
+    types: [opened, reopened, synchronize, edited]
     branches: [main]
   workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  # Cancel superseded pull request runs only. Every other run has its own group, because a
+  # shared one replaces a pending main push, whose commit range is then never scanned.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
