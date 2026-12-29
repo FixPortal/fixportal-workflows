@@ -131,7 +131,10 @@ jobs:
               echo "::notice::The commits API listed $listed of this $PR_AUTHOR pull request's $total_commits commits; classifying it rather than assuming the rest are the bot's."
             elif ! grep -vqxF -e "$PR_AUTHOR" <<< "$commit_authors"; then
               echo "::notice::Dependency PRs are out of AI review by policy; skipping review tier classification."
-              gh pr edit "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --remove-label review-high >/dev/null 2>&1 || true
+              if ! removal=$(gh pr edit "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --remove-label review-high 2>&1) \
+                 && [[ "$removal" != *"not found"* ]]; then
+                echo "::warning::Could not remove the review-high label from this bot pull request: ${removal//$'\n'/ }"
+              fi
               exit 0
             else
               echo "::notice::This $PR_AUTHOR pull request carries a commit that is not verifiably the bot's (a maintainer commit, or a bot commit amended or rebased by hand); classifying it."

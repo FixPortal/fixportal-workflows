@@ -2,16 +2,16 @@
   "schema": 1,
   "canonical": {
     "repository": "FixPortal/fixportal-agents-skills",
-    "commit": "f49d2c0a62fe0b122e7f8da6469710e67e2fd831",
-    "syncedAt": "2026-12-27"
+    "commit": "19e8d54780406bd46041df3c3cd0e202bcfb2fa7",
+    "syncedAt": "2026-12-29"
   },
   "assets": [
     {
       "path": ".github/ai-smells/detect.ps1",
-      "sha256": "d78f75214a09e605f6b79bf9bb3da79c31f6f319ca72bc996d4920baaf0b7f15",
+      "sha256": "2e2f5f228a935479ac6c9f1cd09e02519a42025246a14b315e890bbfbb66dc3a",
       "verbatim": true,
-      "commit": "f49d2c0a62fe0b122e7f8da6469710e67e2fd831",
-      "syncedAt": "2026-12-27"
+      "commit": "19e8d54780406bd46041df3c3cd0e202bcfb2fa7",
+      "syncedAt": "2026-12-29"
     },
     {
       "path": ".github/ai-smells/detectors/rules/S10.yml",
@@ -112,6 +112,20 @@
       "syncedAt": "2026-11-22"
     },
     {
+      "path": ".github/ai-smells/jscpd/package-lock.json",
+      "sha256": "bdee08d1d735909b8ec0bce4e08ae3fd1b9ff1a1eeb1689f9f8390dbd014fb3f",
+      "verbatim": true,
+      "commit": "19e8d54780406bd46041df3c3cd0e202bcfb2fa7",
+      "syncedAt": "2026-12-29"
+    },
+    {
+      "path": ".github/ai-smells/jscpd/package.json",
+      "sha256": "fd651d3fdc27d796a99f78effd66d6f854543781d3d274fda5a7cc1d8a41ac65",
+      "verbatim": true,
+      "commit": "19e8d54780406bd46041df3c3cd0e202bcfb2fa7",
+      "syncedAt": "2026-12-29"
+    },
+    {
       "path": ".github/ai-smells/post-smell-threads.ps1",
       "sha256": "30ea74f4cb85c145f4c78dbe9158b3197e1bd4faa716549400243429af3e72dc",
       "verbatim": true,
@@ -120,10 +134,10 @@
     },
     {
       "path": ".github/ai-smells/pr-detect.ps1",
-      "sha256": "578601b8194b424074d00f113607035f28ff93362a7d328dc08a7d43d199e1dc",
+      "sha256": "757100b938c64108de250c1545ec6334cfc956cb322eb18fa8376577b25c1cdd",
       "verbatim": true,
-      "commit": "ce1419348ec3562f3b567ac8a47ab85fadfc8f6d",
-      "syncedAt": "2026-11-22"
+      "commit": "19e8d54780406bd46041df3c3cd0e202bcfb2fa7",
+      "syncedAt": "2026-12-29"
     },
     {
       "path": ".github/ai-smells/pr-scope.ps1",
@@ -131,6 +145,13 @@
       "verbatim": true,
       "commit": "f36f76b808cff85f30d4fe90804b3cbf7848f9e5",
       "syncedAt": "2026-11-23"
+    },
+    {
+      "path": ".github/ai-smells/requirements.txt",
+      "sha256": "befa5dd2f757b1846a0ea6229d3a3178080d24402426b244cffa477052f52480",
+      "verbatim": true,
+      "commit": "19e8d54780406bd46041df3c3cd0e202bcfb2fa7",
+      "syncedAt": "2026-12-29"
     },
     {
       "path": ".github/ai-smells/smells.json",
@@ -148,10 +169,10 @@
     },
     {
       "path": ".github/scripts/assert_gate_coverage.py",
-      "sha256": "7820cbf066d16e5cda16cdc3c465b6b9afd8709e37ab2a2e77aec344dc79a1c8",
+      "sha256": "56e77303ac507e83994d0370384b4ef8fa991ee9bd2fdd72f03fa0ead9eec29d",
       "verbatim": true,
-      "commit": "df27e583199af75e8e5b5976e427ede615e350d1",
-      "syncedAt": "2026-11-29"
+      "commit": "19e8d54780406bd46041df3c3cd0e202bcfb2fa7",
+      "syncedAt": "2026-12-29"
     },
     {
       "path": ".github/scripts/assert_workflow_hygiene.py",
@@ -162,24 +183,24 @@
     },
     {
       "path": ".github/workflows/ai-smells.yml",
-      "sha256": "7c35e8f8db24a35daf8ed78e7d4b7cb3157eabb645fbabdeb2e96acdc43d60b0",
+      "sha256": "e39dd4b4c54662e01fb5f14f2e43406849a176609e959c32c38cdbc764dce984",
       "verbatim": false,
-      "commit": "f49d2c0a62fe0b122e7f8da6469710e67e2fd831",
-      "syncedAt": "2026-12-27"
+      "commit": "19e8d54780406bd46041df3c3cd0e202bcfb2fa7",
+      "syncedAt": "2026-12-29"
     },
     {
       "path": ".github/workflows/review-policy-guard.yml",
-      "sha256": "b48878873a4d54fff4fd64bae1e8b42adcf23268f242e38b9ff8c351b8475f51",
+      "sha256": "cd1a4e88bc009cd200abdbe86bb84d75be47baca504858c69ac4e3aeaf0bd2e2",
       "verbatim": false,
-      "commit": "f49d2c0a62fe0b122e7f8da6469710e67e2fd831",
-      "syncedAt": "2026-12-27"
+      "commit": "19e8d54780406bd46041df3c3cd0e202bcfb2fa7",
+      "syncedAt": "2026-12-29"
     },
     {
       "path": ".github/workflows/review-tier.yml",
-      "sha256": "a1c7a198fd70a1547f166c322766dd5e19d8529080566fb12ee8796052a6c5f5",
+      "sha256": "58518614abaf16de97a4fb7481a5de11e48ac8351ec51f3960f258987074d543",
       "verbatim": false,
-      "commit": "f49d2c0a62fe0b122e7f8da6469710e67e2fd831",
-      "syncedAt": "2026-12-27"
+      "commit": "19e8d54780406bd46041df3c3cd0e202bcfb2fa7",
+      "syncedAt": "2026-12-29"
     }
   ]
 }

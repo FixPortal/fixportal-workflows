@@ -14,7 +14,9 @@ param(
     [Parameter(Mandatory)] [string] $OutFile,
     [string[]] $Exclude = @('docs/**', '**/fixtures/**', '.github/ai-smells/**'),
     [string] $SmellsPath = (Join-Path $PSScriptRoot 'smells.json'),
-    [string] $SkillRoot = $PSScriptRoot
+    [string] $SkillRoot = $PSScriptRoot,
+    # A jscpd installed from the committed lock; empty means detect.ps1's npx default.
+    [string] $JscpdPath = $env:AI_SMELLS_JSCPD
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'detect.ps1')
@@ -47,7 +49,9 @@ $hits = @(); $coverage = @()
 if ($files.Count) {
     $work = Join-Path ([IO.Path]::GetTempPath()) "ai-smells-$([guid]::NewGuid().ToString('N'))"
     try {
-        $det = Invoke-SmellDetectors -TreePath $RepoPath -Catalogue ([pscustomobject]@{ Smells = $smells }) -SkillRoot $SkillRoot -OutDir $work -Pathspec $files -LiteralPathspec -JscpdExclude $Exclude
+        $jscpd = @{}
+        if ($JscpdPath) { $jscpd.JscpdCommand = @($JscpdPath) }
+        $det = Invoke-SmellDetectors @jscpd -TreePath $RepoPath -Catalogue ([pscustomobject]@{ Smells = $smells }) -SkillRoot $SkillRoot -OutDir $work -Pathspec $files -LiteralPathspec -JscpdExclude $Exclude
         $coverage = @($det.Coverage)
         # Anchoring is exclusion-aware (a clone prefers a non-excluded side that has added
         # lines), so the exclusion filter runs ONCE, after it, not before it.

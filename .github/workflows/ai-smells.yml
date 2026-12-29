@@ -35,22 +35,59 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Install semgrep
+      # A pull request can commit a symlink at this path, which the checkout would follow into
+      # its own tree. rm removes the link itself, never what it points at.
+      - name: Clear the trusted checkout path
+        run: rm -rf -- .ai-smells-base
+
+      # This job holds a write token, so nothing it executes may come from the pull request
+      # head: the detectors and their lock files are the base commit's.
+      - name: Check out the base commit's detectors
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          sparse-checkout: .github/ai-smells
+          path: .ai-smells-base
+          persist-credentials: false
+
+      # Moved out of the scanned tree. A base without the lock files (the pull request that
+      # first installs them) is skipped with a notice, never run from the head.
+      - name: Stage the trusted detectors
+        id: trusted
         run: |
-          python3 -m pip install --user semgrep==1.190.0
+          mv .ai-smells-base "$RUNNER_TEMP/trusted"
+          dir="$RUNNER_TEMP/trusted/.github/ai-smells"
+          if [ -f "$dir/requirements.txt" ] && [ -f "$dir/jscpd/package-lock.json" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::The base branch has no locked detectors yet, so this pull request is not scanned."
+          fi
+
+      # -P keeps the pull request's tree off sys.path, so a `pip/` folder there is not run.
+      - name: Install the locked detectors
+        if: steps.trusted.outputs.ready == 'true'
+        run: |
+          dir="$RUNNER_TEMP/trusted/.github/ai-smells"
+          python3 -P -m pip install --user --require-hashes --only-binary=:all: -r "$dir/requirements.txt"
+          (cd "$dir/jscpd" && npm ci --ignore-scripts)
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          echo "AI_SMELLS_JSCPD=$dir/jscpd/node_modules/.bin/jscpd" >> "$GITHUB_ENV"
 
       - name: Detect smells on added lines
+        if: steps.trusted.outputs.ready == 'true'
         shell: pwsh
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: ./.github/ai-smells/pr-detect.ps1 -RepoPath . -Base $env:BASE_SHA -Head $env:HEAD_SHA -OutFile "$env:RUNNER_TEMP/ai-smells.json"
+        run: |
+          & "$env:RUNNER_TEMP/trusted/.github/ai-smells/pr-detect.ps1" -RepoPath . -Base $env:BASE_SHA -Head $env:HEAD_SHA -OutFile "$env:RUNNER_TEMP/ai-smells.json"
 
       - name: Post new hits as review threads
+        if: steps.trusted.outputs.ready == 'true'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: ./.github/ai-smells/post-smell-threads.ps1 -HitsPath "$env:RUNNER_TEMP/ai-smells.json" -Repo $env:GITHUB_REPOSITORY -Pr $env:PR_NUMBER -HeadSha $env:HEAD_SHA
+        run: |
+          & "$env:RUNNER_TEMP/trusted/.github/ai-smells/post-smell-threads.ps1" -HitsPath "$env:RUNNER_TEMP/ai-smells.json" -Repo $env:GITHUB_REPOSITORY -Pr $env:PR_NUMBER -HeadSha $env:HEAD_SHA

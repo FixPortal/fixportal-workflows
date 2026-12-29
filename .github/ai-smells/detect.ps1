@@ -552,7 +552,7 @@ function Invoke-SmellDetectors {
         catch {
             $coverage.Add([pscustomobject]@{ smell = $s.id; status = 'not assessed'; reason = "jscpd wrote an invalid report: $($_.Exception.Message)" }); continue
         }
-        $tools['jscpd'] = $JscpdCommand[-1]
+        $tools['jscpd'] = if ($JscpdCommand.Count -gt 1) { $JscpdCommand[-1] } else { 'locked' }
         foreach ($clone in $normalizedClones) {
             $d = $clone.Duplicate
             # S14 is cross-file duplication. Case-sensitive: Widget.ts and widget.ts are two files on Linux.
